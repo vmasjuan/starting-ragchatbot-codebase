@@ -123,6 +123,84 @@ class CourseSearchTool(Tool):
 
         return "\n\n".join(formatted)
 
+
+class CourseOutlineTool(Tool):
+    """Tool for retrieving course outlines with lesson structure"""
+
+    def __init__(self, vector_store: VectorStore):
+        self.store = vector_store
+
+    def get_tool_definition(self) -> Dict[str, Any]:
+        """Return Anthropic tool definition for this tool"""
+        return {
+            "name": "get_course_outline",
+            "description": "Get the complete outline of a course including title, link, and all lessons with their numbers and titles",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "course_name": {
+                        "type": "string",
+                        "description": "Course title (partial matches work, e.g. 'MCP', 'Introduction', 'Claude API')"
+                    }
+                },
+                "required": ["course_name"]
+            }
+        }
+
+    def execute(self, course_name: str) -> str:
+        """
+        Execute the outline tool to retrieve course structure.
+
+        Args:
+            course_name: Course name or partial name to search for
+
+        Returns:
+            Formatted course outline with lessons or error message
+        """
+        import json
+
+        # Use semantic search to find the course in the catalog
+        resolved_title = self.store._resolve_course_name(course_name)
+
+        if not resolved_title:
+            return f"No course found matching '{course_name}'."
+
+        # Get the course metadata from the catalog
+        try:
+            results = self.store.course_catalog.get(ids=[resolved_title])
+
+            if not results or not results['metadatas']:
+                return f"Course metadata not found for '{resolved_title}'."
+
+            metadata = results['metadatas'][0]
+            course_title = metadata.get('title', 'Unknown')
+            course_link = metadata.get('course_link', 'No link available')
+            lessons_json = metadata.get('lessons_json', '[]')
+
+            # Parse the lessons
+            lessons = json.loads(lessons_json)
+
+            # Format the outline
+            outline_parts = [
+                f"Course: {course_title}",
+                f"Link: {course_link}",
+                "\nLessons:"
+            ]
+
+            if not lessons:
+                outline_parts.append("  No lessons available")
+            else:
+                for lesson in lessons:
+                    lesson_num = lesson.get('lesson_number', '?')
+                    lesson_title = lesson.get('lesson_title', 'Untitled')
+                    outline_parts.append(f"  Lesson {lesson_num}: {lesson_title}")
+
+            return "\n".join(outline_parts)
+
+        except Exception as e:
+            return f"Error retrieving course outline: {str(e)}"
+
+
 class ToolManager:
     """Manages available tools for the AI"""
     
