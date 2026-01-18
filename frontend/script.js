@@ -122,10 +122,38 @@ function addMessage(content, type, sources = null, isWelcome = false) {
     let html = `<div class="message-content">${displayContent}</div>`;
     
     if (sources && sources.length > 0) {
+        // Build individual source links as separate items
+        const sourceItems = sources.map(source => {
+            // Handle both new object format and legacy string format
+            if (typeof source === 'string') {
+                return `<div class="source-item"><span class="source-text">${escapeHtml(source)}</span></div>`;
+            }
+
+            // New format with link
+            if (source.link) {
+                return `<div class="source-item">
+                            <a href="${escapeHtml(source.link)}"
+                               class="source-link"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               title="Open lesson video in new tab">
+                                <svg class="source-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                    <polyline points="15 3 21 3 21 9"></polyline>
+                                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                                </svg>
+                                ${escapeHtml(source.text)}
+                            </a>
+                        </div>`;
+            } else {
+                return `<div class="source-item"><span class="source-text">${escapeHtml(source.text)}</span></div>`;
+            }
+        }).join('');
+
         html += `
             <details class="sources-collapsible">
                 <summary class="sources-header">Sources</summary>
-                <div class="sources-content">${sources.join(', ')}</div>
+                <div class="sources-content">${sourceItems}</div>
             </details>
         `;
     }
