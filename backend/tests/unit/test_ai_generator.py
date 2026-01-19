@@ -1,12 +1,14 @@
 """Unit tests for AI Generator"""
-import pytest
+
 from unittest.mock import Mock, patch
+
+import pytest
 from ai_generator import AIGenerator
 
 
 def test_generate_response_without_tools():
     """Test direct response without tool execution"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock response without tool use
@@ -31,7 +33,7 @@ def test_generate_response_without_tools():
 
 def test_generate_response_with_tool_execution_empty_results(mock_tool_manager):
     """CRITICAL: Proves AI Generator handles empty tool results (bug scenario)"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock first response: Claude wants to use tool
@@ -63,18 +65,20 @@ def test_generate_response_with_tool_execution_empty_results(mock_tool_manager):
         result = generator.generate_response(
             query="What is prompt caching?",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Two API calls made, tool executed, final response returned
         assert mock_client.messages.create.call_count == 2
-        mock_tool_manager.execute_tool.assert_called_once_with("search_course_content", query="What is prompt caching?")
+        mock_tool_manager.execute_tool.assert_called_once_with(
+            "search_course_content", query="What is prompt caching?"
+        )
         assert "don't have information" in result.lower()
 
 
 def test_generate_response_with_tool_execution_valid_results(mock_tool_manager):
     """Test AI Generator with valid tool results"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock first response: Tool use
@@ -98,7 +102,9 @@ def test_generate_response_with_tool_execution_valid_results(mock_tool_manager):
         mock_anthropic_class.return_value = mock_client
 
         # Setup tool manager with valid results
-        mock_tool_manager.execute_tool.return_value = "[Course Name - Lesson 1]\nPrompt caching is a feature..."
+        mock_tool_manager.execute_tool.return_value = (
+            "[Course Name - Lesson 1]\nPrompt caching is a feature..."
+        )
 
         generator = AIGenerator(api_key="test_key", model="claude-sonnet-4-20250514")
 
@@ -106,7 +112,7 @@ def test_generate_response_with_tool_execution_valid_results(mock_tool_manager):
         result = generator.generate_response(
             query="What is prompt caching?",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Two API calls, tool executed with valid results
@@ -117,7 +123,7 @@ def test_generate_response_with_tool_execution_valid_results(mock_tool_manager):
 
 def test_handle_tool_execution_with_multiple_tools(mock_tool_manager):
     """Test handling multiple tool calls in single response"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock first response: Multiple tool uses
@@ -157,7 +163,7 @@ def test_handle_tool_execution_with_multiple_tools(mock_tool_manager):
         result = generator.generate_response(
             query="complex query",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Both tools were executed
@@ -167,7 +173,7 @@ def test_handle_tool_execution_with_multiple_tools(mock_tool_manager):
 
 def test_conversation_history_included_in_system_prompt():
     """Test that conversation history is included in system prompt"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         mock_response = Mock()
@@ -184,8 +190,7 @@ def test_conversation_history_included_in_system_prompt():
         # Execute with conversation history
         conversation_history = "User: Previous question\nAssistant: Previous answer"
         result = generator.generate_response(
-            query="Follow-up question",
-            conversation_history=conversation_history
+            query="Follow-up question", conversation_history=conversation_history
         )
 
         # Verify: System prompt includes history
@@ -196,7 +201,7 @@ def test_conversation_history_included_in_system_prompt():
 
 def test_generate_response_with_tools_but_no_tool_use():
     """Test when tools are available but Claude doesn't use them"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock response: Direct answer despite tools being available
@@ -213,9 +218,7 @@ def test_generate_response_with_tools_but_no_tool_use():
 
         # Execute with tools available
         result = generator.generate_response(
-            query="What is Python?",
-            tools=[{"name": "search_course_content"}],
-            tool_manager=Mock()
+            query="What is Python?", tools=[{"name": "search_course_content"}], tool_manager=Mock()
         )
 
         # Verify: Only one API call, no tool execution
@@ -226,14 +229,14 @@ def test_generate_response_with_tools_but_no_tool_use():
 def test_system_prompt_is_static():
     """Test that SYSTEM_PROMPT is a class-level constant"""
     # Verify SYSTEM_PROMPT exists as class attribute
-    assert hasattr(AIGenerator, 'SYSTEM_PROMPT')
+    assert hasattr(AIGenerator, "SYSTEM_PROMPT")
     assert isinstance(AIGenerator.SYSTEM_PROMPT, str)
     assert len(AIGenerator.SYSTEM_PROMPT) > 0
 
 
 def test_base_params_configured_correctly():
     """Test that base parameters are set correctly"""
-    with patch('anthropic.Anthropic'):
+    with patch("anthropic.Anthropic"):
         generator = AIGenerator(api_key="test_key", model="claude-sonnet-4-20250514")
 
         # Verify base params are set
@@ -244,7 +247,7 @@ def test_base_params_configured_correctly():
 
 def test_tool_results_formatted_correctly(mock_tool_manager):
     """Test that tool results are formatted with correct structure for API"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Mock tool use response
@@ -273,9 +276,7 @@ def test_tool_results_formatted_correctly(mock_tool_manager):
 
         # Execute
         result = generator.generate_response(
-            query="test",
-            tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            query="test", tools=[{"name": "search_course_content"}], tool_manager=mock_tool_manager
         )
 
         # Verify: Second API call has tool results in correct format
@@ -299,7 +300,7 @@ def test_tool_results_formatted_correctly(mock_tool_manager):
 
 def test_sequential_tool_calling_two_rounds(mock_tool_manager):
     """Test full 2-round sequential tool calling flow"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Round 1: tool_use response
@@ -326,19 +327,17 @@ def test_sequential_tool_calling_two_rounds(mock_tool_manager):
         final_response = Mock()
         final_response.stop_reason = "end_turn"
         final_text = Mock()
-        final_text.text = "Based on the course outline and search results, prompt caching is covered in lesson 3."
+        final_text.text = (
+            "Based on the course outline and search results, prompt caching is covered in lesson 3."
+        )
         final_response.content = [final_text]
 
-        mock_client.messages.create.side_effect = [
-            round1_response,
-            round2_response,
-            final_response
-        ]
+        mock_client.messages.create.side_effect = [round1_response, round2_response, final_response]
         mock_anthropic_class.return_value = mock_client
 
         mock_tool_manager.execute_tool.side_effect = [
             "Course: Claude API\nLesson 3: Prompt Caching",
-            "Prompt caching content..."
+            "Prompt caching content...",
         ]
 
         generator = AIGenerator(api_key="test_key", model="claude-sonnet-4-20250514")
@@ -346,7 +345,7 @@ def test_sequential_tool_calling_two_rounds(mock_tool_manager):
         result = generator.generate_response(
             query="What lesson covers prompt caching in Claude API course?",
             tools=[{"name": "get_course_outline"}, {"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify external behavior
@@ -357,7 +356,7 @@ def test_sequential_tool_calling_two_rounds(mock_tool_manager):
 
 def test_sequential_tool_calling_stops_early(mock_tool_manager):
     """Test early termination when Claude doesn't use tools in round 2"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Round 1: tool_use response
@@ -377,10 +376,7 @@ def test_sequential_tool_calling_stops_early(mock_tool_manager):
         round2_text.text = "Based on the search results, here's the answer."
         round2_response.content = [round2_text]
 
-        mock_client.messages.create.side_effect = [
-            round1_response,
-            round2_response
-        ]
+        mock_client.messages.create.side_effect = [round1_response, round2_response]
         mock_anthropic_class.return_value = mock_client
 
         mock_tool_manager.execute_tool.return_value = "Search results..."
@@ -390,7 +386,7 @@ def test_sequential_tool_calling_stops_early(mock_tool_manager):
         result = generator.generate_response(
             query="test query",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Only 2 API calls (early termination), 1 tool execution
@@ -401,7 +397,7 @@ def test_sequential_tool_calling_stops_early(mock_tool_manager):
 
 def test_sequential_tool_calling_max_rounds_exceeded(mock_tool_manager):
     """Test max rounds enforcement - forces final response after 2 rounds"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Round 1: tool_use response
@@ -431,11 +427,7 @@ def test_sequential_tool_calling_max_rounds_exceeded(mock_tool_manager):
         final_text.text = "Final synthesized answer based on all results."
         final_response.content = [final_text]
 
-        mock_client.messages.create.side_effect = [
-            round1_response,
-            round2_response,
-            final_response
-        ]
+        mock_client.messages.create.side_effect = [round1_response, round2_response, final_response]
         mock_anthropic_class.return_value = mock_client
 
         mock_tool_manager.execute_tool.side_effect = ["Result 1", "Result 2"]
@@ -445,7 +437,7 @@ def test_sequential_tool_calling_max_rounds_exceeded(mock_tool_manager):
         result = generator.generate_response(
             query="complex query",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: 3 API calls (2 with tools, 1 forced without), 2 tool executions
@@ -456,7 +448,7 @@ def test_sequential_tool_calling_max_rounds_exceeded(mock_tool_manager):
 
 def test_sequential_tool_execution_with_error_in_round_1(mock_tool_manager):
     """Test graceful error handling when tool fails in first round"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Round 1: tool_use response
@@ -476,10 +468,7 @@ def test_sequential_tool_execution_with_error_in_round_1(mock_tool_manager):
         round2_text.text = "I encountered an error searching. Please try again."
         round2_response.content = [round2_text]
 
-        mock_client.messages.create.side_effect = [
-            round1_response,
-            round2_response
-        ]
+        mock_client.messages.create.side_effect = [round1_response, round2_response]
         mock_anthropic_class.return_value = mock_client
 
         # Tool execution raises exception
@@ -490,7 +479,7 @@ def test_sequential_tool_execution_with_error_in_round_1(mock_tool_manager):
         result = generator.generate_response(
             query="test query",
             tools=[{"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Tool was called, error was handled, Claude received error message
@@ -501,7 +490,7 @@ def test_sequential_tool_execution_with_error_in_round_1(mock_tool_manager):
 
 def test_sequential_different_tools_per_round(mock_tool_manager):
     """Test real-world scenario: get_course_outline → search_course_content"""
-    with patch('anthropic.Anthropic') as mock_anthropic_class:
+    with patch("anthropic.Anthropic") as mock_anthropic_class:
         mock_client = Mock()
 
         # Round 1: get_course_outline
@@ -531,16 +520,12 @@ def test_sequential_different_tools_per_round(mock_tool_manager):
         final_text.text = "Based on the outline, lesson 5 covers vision. The search reveals detailed vision API usage."
         final_response.content = [final_text]
 
-        mock_client.messages.create.side_effect = [
-            round1_response,
-            round2_response,
-            final_response
-        ]
+        mock_client.messages.create.side_effect = [round1_response, round2_response, final_response]
         mock_anthropic_class.return_value = mock_client
 
         mock_tool_manager.execute_tool.side_effect = [
             "Course: Anthropic API\nLesson 5: Vision Capabilities",
-            "Vision API allows image analysis..."
+            "Vision API allows image analysis...",
         ]
 
         generator = AIGenerator(api_key="test_key", model="claude-sonnet-4-20250514")
@@ -548,7 +533,7 @@ def test_sequential_different_tools_per_round(mock_tool_manager):
         result = generator.generate_response(
             query="What lesson in Anthropic API course covers vision and what does it teach?",
             tools=[{"name": "get_course_outline"}, {"name": "search_course_content"}],
-            tool_manager=mock_tool_manager
+            tool_manager=mock_tool_manager,
         )
 
         # Verify: Both tools executed in sequence, different tool names

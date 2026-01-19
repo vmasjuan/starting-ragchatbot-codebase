@@ -1,19 +1,21 @@
 """Unit tests for VectorStore"""
+
+from unittest.mock import MagicMock, Mock, patch
+
 import pytest
-from unittest.mock import Mock, patch, MagicMock
-from vector_store import VectorStore, SearchResults
+from vector_store import SearchResults, VectorStore
 
 
 def test_search_uses_max_results_zero_when_initialized():
     """CRITICAL: Proves VectorStore uses MAX_RESULTS=0 from config"""
     # Setup: Mock ChromaDB
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             mock_collection = Mock()
             mock_collection.query.return_value = {
-                'documents': [[]],
-                'metadatas': [[]],
-                'distances': [[]]
+                "documents": [[]],
+                "metadatas": [[]],
+                "distances": [[]],
             }
 
             mock_client = Mock()
@@ -29,19 +31,24 @@ def test_search_uses_max_results_zero_when_initialized():
             # Verify: ChromaDB query was called with n_results=0
             mock_collection.query.assert_called_once()
             call_kwargs = mock_collection.query.call_args.kwargs
-            assert call_kwargs['n_results'] == 0  # This proves the bug!
-            assert call_kwargs['query_texts'] == ["test query"]
+            assert call_kwargs["n_results"] == 0  # This proves the bug!
+            assert call_kwargs["query_texts"] == ["test query"]
 
 
 def test_search_with_explicit_limit_overrides_max_results():
     """Proves providing explicit limit bypasses the bug"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             mock_collection = Mock()
             mock_collection.query.return_value = {
-                'documents': [['doc1', 'doc2', 'doc3', 'doc4', 'doc5']],
-                'metadatas': [[{'course_title': 'test', 'lesson_number': 1, 'chunk_index': i} for i in range(5)]],
-                'distances': [[0.1, 0.2, 0.3, 0.4, 0.5]]
+                "documents": [["doc1", "doc2", "doc3", "doc4", "doc5"]],
+                "metadatas": [
+                    [
+                        {"course_title": "test", "lesson_number": 1, "chunk_index": i}
+                        for i in range(5)
+                    ]
+                ],
+                "distances": [[0.1, 0.2, 0.3, 0.4, 0.5]],
             }
 
             mock_client = Mock()
@@ -55,20 +62,25 @@ def test_search_with_explicit_limit_overrides_max_results():
 
             # Verify: n_results=5 is used instead of max_results=0
             call_kwargs = mock_collection.query.call_args.kwargs
-            assert call_kwargs['n_results'] == 5
+            assert call_kwargs["n_results"] == 5
             # Verify results are not empty
             assert len(results.documents) == 5
 
 
 def test_search_with_valid_max_results():
     """Test with max_results=5 (correct configuration)"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             mock_collection = Mock()
             mock_collection.query.return_value = {
-                'documents': [['doc1', 'doc2', 'doc3', 'doc4', 'doc5']],
-                'metadatas': [[{'course_title': 'test', 'lesson_number': 1, 'chunk_index': i} for i in range(5)]],
-                'distances': [[0.1, 0.2, 0.3, 0.4, 0.5]]
+                "documents": [["doc1", "doc2", "doc3", "doc4", "doc5"]],
+                "metadatas": [
+                    [
+                        {"course_title": "test", "lesson_number": 1, "chunk_index": i}
+                        for i in range(5)
+                    ]
+                ],
+                "distances": [[0.1, 0.2, 0.3, 0.4, 0.5]],
             }
 
             mock_client = Mock()
@@ -83,29 +95,29 @@ def test_search_with_valid_max_results():
 
             # Verify: n_results=5 is used
             call_kwargs = mock_collection.query.call_args.kwargs
-            assert call_kwargs['n_results'] == 5
+            assert call_kwargs["n_results"] == 5
             # Verify results contain data
             assert len(results.documents) == 5
-            assert results.documents[0] == 'doc1'
+            assert results.documents[0] == "doc1"
 
 
 def test_search_with_course_name_filter():
     """Test search with course name filtering"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             # Setup mocks
             catalog_collection = Mock()
             catalog_collection.query.return_value = {
-                'documents': [['Test Course']],
-                'metadatas': [[{'title': 'Test Course'}]],
-                'distances': [[0.1]]
+                "documents": [["Test Course"]],
+                "metadatas": [[{"title": "Test Course"}]],
+                "distances": [[0.1]],
             }
 
             content_collection = Mock()
             content_collection.query.return_value = {
-                'documents': [['doc1']],
-                'metadatas': [[{'course_title': 'Test Course', 'lesson_number': 1}]],
-                'distances': [[0.1]]
+                "documents": [["doc1"]],
+                "metadatas": [[{"course_title": "Test Course", "lesson_number": 1}]],
+                "distances": [[0.1]],
             }
 
             mock_client = Mock()
@@ -129,18 +141,18 @@ def test_search_with_course_name_filter():
 
             # Verify: Content search included course filter
             call_kwargs = content_collection.query.call_args.kwargs
-            assert call_kwargs['where'] == {'course_title': 'Test Course'}
+            assert call_kwargs["where"] == {"course_title": "Test Course"}
 
 
 def test_search_with_lesson_number_filter():
     """Test search with lesson number filtering"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             mock_collection = Mock()
             mock_collection.query.return_value = {
-                'documents': [['doc1']],
-                'metadatas': [[{'course_title': 'test', 'lesson_number': 2}]],
-                'distances': [[0.1]]
+                "documents": [["doc1"]],
+                "metadatas": [[{"course_title": "test", "lesson_number": 2}]],
+                "distances": [[0.1]],
             }
 
             mock_client = Mock()
@@ -154,26 +166,26 @@ def test_search_with_lesson_number_filter():
 
             # Verify: Search included lesson filter
             call_kwargs = mock_collection.query.call_args.kwargs
-            assert call_kwargs['where'] == {'lesson_number': 2}
+            assert call_kwargs["where"] == {"lesson_number": 2}
 
 
 def test_search_with_course_and_lesson_filter():
     """Test search with both course and lesson filtering"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             # Setup mocks
             catalog_collection = Mock()
             catalog_collection.query.return_value = {
-                'documents': [['Test Course']],
-                'metadatas': [[{'title': 'Test Course'}]],
-                'distances': [[0.1]]
+                "documents": [["Test Course"]],
+                "metadatas": [[{"title": "Test Course"}]],
+                "distances": [[0.1]],
             }
 
             content_collection = Mock()
             content_collection.query.return_value = {
-                'documents': [['doc1']],
-                'metadatas': [[{'course_title': 'Test Course', 'lesson_number': 1}]],
-                'distances': [[0.1]]
+                "documents": [["doc1"]],
+                "metadatas": [[{"course_title": "Test Course", "lesson_number": 1}]],
+                "distances": [[0.1]],
             }
 
             mock_client = Mock()
@@ -194,19 +206,14 @@ def test_search_with_course_and_lesson_filter():
 
             # Verify: Search included combined filter
             call_kwargs = content_collection.query.call_args.kwargs
-            expected_filter = {
-                "$and": [
-                    {"course_title": "Test Course"},
-                    {"lesson_number": 1}
-                ]
-            }
-            assert call_kwargs['where'] == expected_filter
+            expected_filter = {"$and": [{"course_title": "Test Course"}, {"lesson_number": 1}]}
+            assert call_kwargs["where"] == expected_filter
 
 
 def test_search_handles_exception():
     """Test that search handles exceptions gracefully"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             mock_collection = Mock()
             mock_collection.query.side_effect = Exception("Database connection failed")
 
@@ -227,13 +234,13 @@ def test_search_handles_exception():
 
 def test_resolve_course_name_returns_matched_title():
     """Test course name resolution returns the matched title"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             catalog_collection = Mock()
             catalog_collection.query.return_value = {
-                'documents': [['Introduction to Claude API']],
-                'metadatas': [[{'title': 'Introduction to Claude API'}]],
-                'distances': [[0.05]]
+                "documents": [["Introduction to Claude API"]],
+                "metadatas": [[{"title": "Introduction to Claude API"}]],
+                "distances": [[0.05]],
             }
 
             content_collection = Mock()
@@ -260,13 +267,13 @@ def test_resolve_course_name_returns_matched_title():
 
 def test_resolve_course_name_returns_none_when_no_match():
     """Test course name resolution returns None when no courses exist"""
-    with patch('chromadb.PersistentClient') as mock_client_class:
-        with patch('chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction'):
+    with patch("chromadb.PersistentClient") as mock_client_class:
+        with patch("chromadb.utils.embedding_functions.SentenceTransformerEmbeddingFunction"):
             catalog_collection = Mock()
             catalog_collection.query.return_value = {
-                'documents': [[]],
-                'metadatas': [[]],
-                'distances': [[]]
+                "documents": [[]],
+                "metadatas": [[]],
+                "distances": [[]],
             }
 
             content_collection = Mock()

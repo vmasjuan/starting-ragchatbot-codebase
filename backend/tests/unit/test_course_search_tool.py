@@ -1,11 +1,15 @@
 """Unit tests for CourseSearchTool"""
-import pytest
+
 from unittest.mock import Mock
+
+import pytest
 from search_tools import CourseSearchTool
 from vector_store import SearchResults
 
 
-def test_execute_with_empty_results_returns_no_content_message(mock_vector_store, empty_search_results):
+def test_execute_with_empty_results_returns_no_content_message(
+    mock_vector_store, empty_search_results
+):
     """CRITICAL: Proves bug - empty results cause 'No relevant content found' message"""
     # Setup: Tool with vector store returning empty results
     tool = CourseSearchTool(vector_store=mock_vector_store)
@@ -44,9 +48,7 @@ def test_execute_with_course_filter(mock_vector_store, valid_search_results):
 
     # Verify search was called with course_name parameter
     mock_vector_store.search.assert_called_once_with(
-        query="test",
-        course_name="Claude API",
-        lesson_number=None
+        query="test", course_name="Claude API", lesson_number=None
     )
 
 
@@ -59,9 +61,7 @@ def test_execute_with_lesson_filter(mock_vector_store, valid_search_results):
 
     # Verify search was called with lesson_number parameter
     mock_vector_store.search.assert_called_once_with(
-        query="test",
-        course_name=None,
-        lesson_number=2
+        query="test", course_name=None, lesson_number=2
     )
 
 
@@ -74,9 +74,7 @@ def test_execute_with_course_and_lesson_filter(mock_vector_store, valid_search_r
 
     # Verify search was called with both parameters
     mock_vector_store.search.assert_called_once_with(
-        query="test",
-        course_name="Claude API",
-        lesson_number=1
+        query="test", course_name="Claude API", lesson_number=1
     )
 
 
@@ -86,10 +84,7 @@ def test_execute_with_error_response(mock_vector_store):
 
     # Mock search to return SearchResults with error
     error_results = SearchResults(
-        documents=[],
-        metadata=[],
-        distances=[],
-        error="Search error: Database connection failed"
+        documents=[], metadata=[], distances=[], error="Search error: Database connection failed"
     )
     mock_vector_store.search.return_value = error_results
 
@@ -106,10 +101,7 @@ def test_execute_with_course_not_found(mock_vector_store):
 
     # Mock search to return error about course not found
     error_results = SearchResults(
-        documents=[],
-        metadata=[],
-        distances=[],
-        error="No course found matching 'Invalid Course'"
+        documents=[], metadata=[], distances=[], error="No course found matching 'Invalid Course'"
     )
     mock_vector_store.search.return_value = error_results
 
@@ -143,7 +135,7 @@ def test_execute_without_lesson_number_in_metadata(mock_vector_store):
     results_no_lesson = SearchResults(
         documents=["Content without lesson number"],
         metadata=[{"course_title": "Test Course", "lesson_number": None, "chunk_index": 0}],
-        distances=[0.1]
+        distances=[0.1],
     )
     mock_vector_store.search.return_value = results_no_lesson
     mock_vector_store.get_lesson_link.return_value = None
@@ -168,9 +160,9 @@ def test_execute_preserves_chunk_order(mock_vector_store):
         metadata=[
             {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 0},
             {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 1},
-            {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 2}
+            {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 2},
         ],
-        distances=[0.1, 0.2, 0.3]
+        distances=[0.1, 0.2, 0.3],
     )
     mock_vector_store.search.return_value = ordered_results
 

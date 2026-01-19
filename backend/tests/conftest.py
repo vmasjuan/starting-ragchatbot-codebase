@@ -1,8 +1,10 @@
 """Shared fixtures for pytest tests"""
-import pytest
+
 from unittest.mock import Mock
-from vector_store import SearchResults
+
+import pytest
 from models import Course, CourseChunk, Lesson
+from vector_store import SearchResults
 
 
 @pytest.fixture
@@ -18,14 +20,14 @@ def valid_search_results():
         documents=[
             "This is content from lesson 1 about API basics.",
             "This is content from lesson 1 about authentication.",
-            "This is content from lesson 2 about advanced features."
+            "This is content from lesson 2 about advanced features.",
         ],
         metadata=[
             {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 0},
             {"course_title": "Test Course", "lesson_number": 1, "chunk_index": 1},
-            {"course_title": "Test Course", "lesson_number": 2, "chunk_index": 2}
+            {"course_title": "Test Course", "lesson_number": 2, "chunk_index": 2},
         ],
-        distances=[0.1, 0.2, 0.3]
+        distances=[0.1, 0.2, 0.3],
     )
 
 
@@ -47,9 +49,15 @@ def sample_course():
         course_link="https://example.com/course",
         instructor="Test Instructor",
         lessons=[
-            Lesson(lesson_number=1, title="Getting Started", lesson_link="https://example.com/lesson1"),
-            Lesson(lesson_number=2, title="Advanced Features", lesson_link="https://example.com/lesson2")
-        ]
+            Lesson(
+                lesson_number=1, title="Getting Started", lesson_link="https://example.com/lesson1"
+            ),
+            Lesson(
+                lesson_number=2,
+                title="Advanced Features",
+                lesson_link="https://example.com/lesson2",
+            ),
+        ],
     )
 
 
@@ -61,20 +69,20 @@ def sample_course_chunks():
             content="Course Introduction to Claude API Lesson 1 content: This is the first chunk.",
             course_title="Introduction to Claude API",
             lesson_number=1,
-            chunk_index=0
+            chunk_index=0,
         ),
         CourseChunk(
             content="Course Introduction to Claude API Lesson 1 content: This is the second chunk.",
             course_title="Introduction to Claude API",
             lesson_number=1,
-            chunk_index=1
+            chunk_index=1,
         ),
         CourseChunk(
             content="Course Introduction to Claude API Lesson 2 content: This is the third chunk.",
             course_title="Introduction to Claude API",
             lesson_number=2,
-            chunk_index=2
-        )
+            chunk_index=2,
+        ),
     ]
 
 

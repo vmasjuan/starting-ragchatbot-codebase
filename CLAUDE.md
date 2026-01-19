@@ -72,14 +72,59 @@ cd backend && uv run uvicorn app:app --reload --port 8000
 ```
 
 ### Testing
-No test suite is currently implemented. When adding tests:
 ```bash
-# Add pytest to dependencies first (use uv add, NOT pip install)
-uv add pytest pytest-asyncio httpx
-
-# Run tests (once implemented)
+# Run all tests
 uv run pytest
+
+# Run specific test file
+uv run pytest backend/tests/unit/test_ai_generator.py
+
+# Run tests with verbose output
+uv run pytest -v
+
+# Run tests with coverage
+uv run pytest --cov=backend
 ```
+
+### Code Quality Tools
+
+This project uses several code quality tools to maintain consistent, high-quality code:
+
+**Tools included:**
+- **black**: Code formatter (line length: 100)
+- **isort**: Import sorter (compatible with black)
+- **flake8**: Linter for style and quality checks
+- **mypy**: Static type checker
+
+**Quick commands:**
+```bash
+# Run all quality checks (formatting, linting, type checking, tests)
+./check.sh
+
+# Auto-format code (isort + black)
+./format.sh
+
+# Individual tools (if needed)
+uv run black backend/          # Format code
+uv run isort backend/          # Sort imports
+uv run flake8 backend/         # Lint code
+uv run mypy backend/           # Type check
+```
+
+**Configuration files:**
+- `pyproject.toml`: Contains black, isort, and mypy configuration
+- `.flake8`: Contains flake8 configuration
+
+**Development workflow:**
+1. Make code changes
+2. Run `./format.sh` to auto-format your code
+3. Run `./check.sh` to verify all quality checks pass
+4. Commit your changes
+
+**Pre-commit best practices:**
+- Always run `./format.sh` before committing
+- Ensure `./check.sh` passes before pushing
+- Type checking warnings (mypy) are non-blocking but should be addressed when possible
 
 ### Adding Dependencies
 When you need to add a new Python package:
@@ -355,6 +400,21 @@ uv run python -m pdb script.py
 
 # Open Python REPL with project dependencies
 uv run python
+```
+
+### Code Quality Checks
+```bash
+# Run all quality checks (recommended before committing)
+./check.sh
+
+# Auto-format code
+./format.sh
+
+# Individual checks
+uv run black --check backend/   # Check formatting without changes
+uv run isort --check-only backend/  # Check imports without changes
+uv run flake8 backend/          # Lint code
+uv run mypy backend/            # Type check
 ```
 
 ### Database Operations
