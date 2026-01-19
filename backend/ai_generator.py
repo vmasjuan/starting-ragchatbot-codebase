@@ -10,7 +10,11 @@ class AIGenerator:
 Tool Usage Guidelines:
 - **search_course_content**: Use for questions about specific course content or detailed educational materials
 - **get_course_outline**: Use for questions about course structure, lessons, or when asked for an outline or overview
-- **One tool call per query maximum**
+- **Sequential tool calling allowed**: You may make up to 2 rounds of tool calls to gather information
+- **Use sequential calls wisely**: Only make additional tool calls if the first results indicate you need more information
+- **Examples of when to use sequential calls**:
+  - First get_course_outline to identify a lesson, then search_course_content for that lesson's topic
+  - First search for one concept, then search for related concepts if needed for comparison
 - Synthesize tool results into accurate, fact-based responses
 - If tool yields no results, state this clearly without offering alternatives
 
@@ -92,50 +96,102 @@ Provide only the direct answer to what was asked.
         # Return direct response
         return response.content[0].text
     
-    def _handle_tool_execution(self, initial_response, base_params: Dict[str, Any], tool_manager):
+    def _handle_tool_execution(self, initial_response, base_params: Dict[str, Any], tool_manager, max_rounds: int = 2):
         """
-        Handle execution of tool calls and get follow-up response.
-        
+        Handle sequential tool execution rounds.
+
         Args:
-            initial_response: The response containing tool use requests
+            initial_response: The response containing initial tool use requests
             base_params: Base API parameters
             tool_manager: Manager to execute tools
-            
+            max_rounds: Maximum number of tool call rounds (default: 2)
+
         Returns:
-            Final response text after tool execution
+            Final response text after all tool executions
+
+        Flow:
+            - Loop up to max_rounds
+            - Each round: execute tools → make API call with tools → check stop_reason
+            - Terminate when: (a) max rounds reached, (b) no tool_use in response, (c) error
         """
         # Start with existing messages
         messages = base_params["messages"].copy()
-        
-        # Add AI's tool use response
-        messages.append({"role": "assistant", "content": initial_response.content})
-        
-        # Execute all tool calls and collect results
-        tool_results = []
-        for content_block in initial_response.content:
-            if content_block.type == "tool_use":
-                tool_result = tool_manager.execute_tool(
-                    content_block.name, 
-                    **content_block.input
-                )
-                
-                tool_results.append({
-                    "type": "tool_result",
-                    "tool_use_id": content_block.id,
-                    "content": tool_result
-                })
-        
-        # Add tool results as single message
-        if tool_results:
-            messages.append({"role": "user", "content": tool_results})
-        
-        # Prepare final API call without tools
+
+        # Track current response (starts with initial_response)
+        current_response = initial_response
+
+        # Track rounds executed
+        rounds_executed = 0
+
+        # Iterative loop for sequential tool calling
+        while rounds_executed < max_rounds:
+            # Termination condition: No tool use in response
+            if current_response.stop_reason != "tool_use":
+                return current_response.content[0].text
+
+            # Execute all tool calls from current response
+            messages.append({"role": "assistant", "content": current_response.content})
+
+            tool_results = []
+            for content_block in current_response.content:
+                if content_block.type == "tool_use":
+                    try:
+                        tool_result = tool_manager.execute_tool(
+                            content_block.name,
+                            **content_block.input
+                        )
+
+                        tool_results.append({
+                            "type": "tool_result",
+                            "tool_use_id": content_block.id,
+                            "content": tool_result
+                        })
+                    except Exception as e:
+                        # Pass error to Claude as tool result
+                        tool_results.append({
+                            "type": "tool_result",
+                            "tool_use_id": content_block.id,
+                            "content": f"Error executing tool: {str(e)}",
+                            "is_error": True
+                        })
+
+            # Add tool results as single message
+            if tool_results:
+                messages.append({"role": "user", "content": tool_results})
+
+            # Increment round counter
+            rounds_executed += 1
+
+            # Make API call - KEEP tools available for next round
+            api_params = {
+                **self.base_params,
+                "messages": messages,
+                "system": base_params["system"],
+                "tools": base_params["tools"],
+                "tool_choice": {"type": "auto"}
+            }
+
+            try:
+                current_response = self.client.messages.create(**api_params)
+            except Exception as e:
+                return f"Error during tool processing: {str(e)}"
+
+            # Check if Claude finished reasoning (no more tool use)
+            if current_response.stop_reason != "tool_use":
+                return current_response.content[0].text
+
+        # Max rounds reached - force final response WITHOUT tools
+        messages.append({"role": "assistant", "content": current_response.content})
+
         final_params = {
             **self.base_params,
             "messages": messages,
             "system": base_params["system"]
+            # NO tools parameter - forces text response
         }
-        
-        # Get final response
-        final_response = self.client.messages.create(**final_params)
-        return final_response.content[0].text
+
+        try:
+            final_response = self.client.messages.create(**final_params)
+            return final_response.content[0].text
+        except Exception as e:
+            return f"Error generating final response: {str(e)}"
